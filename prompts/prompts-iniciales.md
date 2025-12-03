@@ -143,6 +143,12 @@ Interacciono con la IA para corregir cualquie posible error y aclarar dudas sobr
 Eres una experta en Prisma (versión 7) trabajando contra PostgreSQL.  
 Revisa la nueva versión de schema.prisma y dime cualquier problema que encuentres
 
+### Validar esquema prisma: archivo .env y prisma.config.ts tienen que estar dentro de la carpeta donde ejecutamos estos comandos. 
+npx prisma format
+npx prisma validate
+Nota: me dio errores que tuve que arreglar manualmente. 
+Se empeña en añadir url/shadowDatabaseUrl en datasource, que con la versión 7 no funciona.
+
 
 ## 5. Generar migración con npx prisma migrate dev y revisar el SQL resultante.
 cd backend
@@ -192,8 +198,9 @@ Comprueba:
 
 Rol: Eres una experta en test de BD para aplicaciones de selección de personal.
 
-Input: schema.prisma actualizado 
+Input: migrations.sql dentro de carpeta backend/prisma/migrations/XXXXXXXX_add_positions_and_interviews/
 Objetivo:
+
 - Generar un pequeño script SQL (insert) para:
   - 1 company
   - 2 employees
@@ -204,12 +211,12 @@ Objetivo:
   - 3–4 interviews con resultados y scores
 
 Restricciones:
-- Tiene que respetar exactamente la estructura de tablas y tipos de mi BD (te las copio del schema/migration).
+- Tiene que respetar exactamente la estructura de tablas y tipos de mi BD
 - Sin datos absurdos, que parezcan realistas.
 
 
 ### Nota
-Ejecutas ese script en PGAdmin y luego lanzas algunas consultas manuales (con ayuda de IA si quieres) para comprobar joins típicos:
+Ejecutas ese script en PGAdmin (Query tool) y luego lanzas algunas consultas manuales (con ayuda de IA si quieres) para comprobar joins típicos:
 
 - “Todas las entrevistas de un candidato”.
 - “Posiciones visibles y abiertas con su flujo y pasos”.

@@ -7,7 +7,8 @@
     "forceConsistentCasingInFileNames": true,
     "typeRoots": ["./node_modules/@types", "./types"]
   },
-  "include": ["prisma.config.ts", "types"],
+  "include": [
+    "backend/prisma.config.ts", "types"],
   "exclude": ["node_modules"]
 }
 

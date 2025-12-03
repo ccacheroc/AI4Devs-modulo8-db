@@ -6,9 +6,7 @@
 
 // --- datasource: activar DB URL y añadir shadow DB para migraciones ---
 datasource db {
-  provider          = "postgresql"
-  url               = env("DATABASE_URL") // <-- Descomentado: asegúrate de poner DATABASE_URL en .env (p.ej. postgresql://user:pass@localhost:5432/dbname)
-  shadowDatabaseUrl = env("SHADOW_DATABASE_URL") // <-- recomendable para migraciones en CI/local (opcional en .env)
+  provider = "postgresql"
 }
 
 generator client {
@@ -22,14 +20,15 @@ generator client {
 
 model Candidate {
   id              Int              @id @default(autoincrement()) @map("id")
-  firstName       String           @db.VarChar(100) @map("first_name")
-  lastName        String           @db.VarChar(100) @map("last_name")
-  email           String           @unique @db.VarChar(255) @map("email")
-  phone           String?          @db.VarChar(15) @map("phone")
-  address         String?          @db.VarChar(100) @map("address")
+  firstName       String           @map("first_name") @db.VarChar(100)
+  lastName        String           @map("last_name") @db.VarChar(100)
+  email           String           @unique @map("email") @db.VarChar(255)
+  phone           String?          @map("phone") @db.VarChar(15)
+  address         String?          @map("address") @db.VarChar(100)
   educations      Education[]      @relation("candidate_educations")
   workExperiences WorkExperience[] @relation("candidate_work_experiences")
   resumes         Resume[]         @relation("candidate_resumes")
+  applications    Application[]    @relation("application_candidate") // <-- relación opuesta añadida
 
   @@unique([email], map: "candidate_email_uq")
   @@map("candidate")
@@ -37,8 +36,8 @@ model Candidate {
 
 model Education {
   id          Int       @id @default(autoincrement()) @map("id")
-  institution String    @db.VarChar(100) @map("institution")
-  title       String    @db.VarChar(250) @map("title")
+  institution String    @map("institution") @db.VarChar(100)
+  title       String    @map("title") @db.VarChar(250)
   startDate   DateTime  @map("start_date")
   endDate     DateTime? @map("end_date")
   candidateId Int       @map("candidate_id")
@@ -49,9 +48,9 @@ model Education {
 
 model WorkExperience {
   id          Int       @id @default(autoincrement()) @map("id")
-  company     String    @db.VarChar(100) @map("company")
-  position    String    @db.VarChar(100) @map("position")
-  description String?   @db.VarChar(200) @map("description")
+  company     String    @map("company") @db.VarChar(100)
+  position    String    @map("position") @db.VarChar(100)
+  description String?   @map("description") @db.VarChar(200)
   startDate   DateTime  @map("start_date")
   endDate     DateTime? @map("end_date")
   candidateId Int       @map("candidate_id")
@@ -62,8 +61,8 @@ model WorkExperience {
 
 model Resume {
   id          Int       @id @default(autoincrement()) @map("id")
-  filePath    String    @db.VarChar(500) @map("file_path")
-  fileType    String    @db.VarChar(50) @map("file_type")
+  filePath    String    @map("file_path") @db.VarChar(500)
+  fileType    String    @map("file_type") @db.VarChar(50)
   uploadDate  DateTime  @default(now()) @map("upload_date") // default añadido
   candidateId Int       @map("candidate_id")
   candidate   Candidate @relation("candidate_resumes", fields: [candidateId], references: [id], onDelete: Cascade)
@@ -113,8 +112,8 @@ enum InterviewResult {
 model Company {
   id        Int        @id @default(autoincrement()) @map("id")
   name      String     @map("name")
-  employees Employee[]
-  positions Position[]
+  employees Employee[] @relation("employee_company") // <-- relación nombrada (coincide con Employee.company name)
+  positions Position[] @relation("position_company") // <-- relación nombrada (coincide con Position.company name)
   createdAt DateTime   @default(now()) @map("created_at")
   updatedAt DateTime   @updatedAt @map("updated_at")
   deletedAt DateTime?  @map("deleted_at")
@@ -131,7 +130,7 @@ model Employee {
   email      String      @map("email")
   role       String      @map("role")
   isActive   Boolean     @default(true) @map("is_active")
-  interviews Interview[]
+  interviews Interview[] @relation("interview_employee") // <-- coincide con Interview.employee name
   createdAt  DateTime    @default(now()) @map("created_at")
   updatedAt  DateTime    @updatedAt @map("updated_at")
   deletedAt  DateTime?   @map("deleted_at")
@@ -144,8 +143,8 @@ model Employee {
 model InterviewFlow {
   id          Int             @id @default(autoincrement()) @map("id")
   description String          @map("description")
-  positions   Position[]
-  steps       InterviewStep[]
+  positions   Position[]      @relation("position_flow") // <-- coincide con Position.interviewFlow name
+  steps       InterviewStep[] @relation("step_flow") // <-- coincide con InterviewStep.interviewFlow name
   createdAt   DateTime        @default(now()) @map("created_at")
   updatedAt   DateTime        @updatedAt @map("updated_at")
   deletedAt   DateTime?       @map("deleted_at")
@@ -157,7 +156,7 @@ model InterviewType {
   id          Int             @id @default(autoincrement()) @map("id")
   name        String          @map("name")
   description String?         @map("description")
-  steps       InterviewStep[]
+  steps       InterviewStep[] @relation("step_type") // <-- coincide con InterviewStep.interviewType name
   createdAt   DateTime        @default(now()) @map("created_at")
   updatedAt   DateTime        @updatedAt @map("updated_at")
   deletedAt   DateTime?       @map("deleted_at")
@@ -174,7 +173,7 @@ model InterviewStep {
   interviewType   InterviewType @relation(fields: [interviewTypeId], references: [id], onDelete: Restrict, name: "step_type")
   name            String        @map("name")
   orderIndex      Int           @map("order_index")
-  interviews      Interview[]
+  interviews      Interview[]   @relation("interview_step_rel") // <-- coincide con Interview.interviewStep name
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
   deletedAt       DateTime?     @map("deleted_at")
@@ -199,14 +198,14 @@ model Position {
   jobDescription      String?         @map("job_description")
   requirements        String?         @map("requirements")
   responsibilities    String?         @map("responsibilities")
-  salaryMin           Decimal?        @db.Decimal(12, 2) @map("salary_min")
-  salaryMax           Decimal?        @db.Decimal(12, 2) @map("salary_max")
+  salaryMin           Decimal?        @map("salary_min") @db.Decimal(12, 2)
+  salaryMax           Decimal?        @map("salary_max") @db.Decimal(12, 2)
   employmentType      EmploymentType? @map("employment_type")
   benefits            String?         @map("benefits")
   companyDescription  String?         @map("company_description")
   applicationDeadline DateTime?       @map("application_deadline")
   contactInfo         String?         @map("contact_info")
-  applications        Application[]
+  applications        Application[]   @relation("application_position") // <-- coincide con Application.position name
   createdAt           DateTime        @default(now()) @map("created_at")
   updatedAt           DateTime        @updatedAt @map("updated_at")
   deletedAt           DateTime?       @map("deleted_at")
@@ -224,10 +223,10 @@ model Application {
   position        Position          @relation(fields: [positionId], references: [id], onDelete: Cascade, name: "application_position")
   candidateId     Int               @map("candidate_id")
   candidate       Candidate         @relation(fields: [candidateId], references: [id], onDelete: Restrict, name: "application_candidate")
-  applicationDate DateTime          @default(now()) @map("application_date") // default añadido
+  applicationDate DateTime          @default(now()) @map("application_date")
   status          ApplicationStatus @map("status")
   notes           String?           @map("notes")
-  interviews      Interview[]
+  interviews      Interview[]       @relation("interview_application") // <-- coincide con Interview.application name
   createdAt       DateTime          @default(now()) @map("created_at")
   updatedAt       DateTime          @updatedAt @map("updated_at")
   deletedAt       DateTime?         @map("deleted_at")
